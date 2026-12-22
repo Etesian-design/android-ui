@@ -55,10 +55,31 @@ jobs:
             ./gradlew --no-daemon -q -PuiVersion="$V" testDebugUnitTest assembleRelease && break
             [ "$i" = 3 ] && exit 1; sleep $((i * 30))
           done
-          ./gradlew --no-daemon -q -PuiVersion="$V" publishAllPublicationsToGitHubPackagesRepository
+          # Only what is not there yet: a version cannot be published twice, and a run that failed after publishing
+          # (2026-12-22: github answered 503 to the release step) must be able to finish when it runs again.
+          for m in toolbar theme fastscroll pages; do
+            if curl -sfL -o /dev/null -u "x:$GITHUB_TOKEN" "https://maven.pkg.github.com/$GITHUB_REPOSITORY/com/bompotis/etesian/ui-$m/$V/ui-$m-$V.pom"; then
+              echo "ui-$m $V is already published"
+            else
+              ./gradlew --no-daemon -q -PuiVersion="$V" ":$m:publishReleasePublicationToGitHubPackagesRepository"
+            fi
+          done
       - name: Release
         id: semrel
         if: steps.next.outputs.version != ''
+        continue-on-error: true   # github answers 503 at times: tried once more below
+        uses: go-semantic-release/action@2e9dc4247a6004f8377781bef4cb9dad273a741f   # v1
+        with:
+          allow-initial-development-versions: 'true'
+          bin: ${{ runner.temp }}/semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Wait before the second try
+        if: steps.semrel.outcome == 'failure'
+        run: sleep 90
+      - name: Release, second try
+        id: semrel2
+        if: steps.semrel.outcome == 'failure'
         uses: go-semantic-release/action@2e9dc4247a6004f8377781bef4cb9dad273a741f   # v1
         with:
           allow-initial-development-versions: 'true'
