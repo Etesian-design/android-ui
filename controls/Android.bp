@@ -1,0 +1,9 @@
+// The N9's switches, check boxes, sliders, fields... for Etesian's own apps, on any phone.
+android_library {
+    name: "etesian-controls",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    sdk_version: "current",
+    min_sdk_version: "31",
+}

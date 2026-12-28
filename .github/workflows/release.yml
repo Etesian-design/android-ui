@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Releases of the libraries to GitHub Packages (com.bompotis.etesian:ui-toolbar, ui-theme, ui-fastscroll, ui-pages).
+# Releases of the libraries to GitHub Packages (com.bompotis.etesian:ui-toolbar, ui-theme, ui-fastscroll, ui-pages, ui-controls).
 # go-semantic-release reads the Conventional Commits since the last tag (feat = minor, fix = patch; below 1.0 a breaking
 # change is a minor bump; docs, ci, chore... release nothing; the first is v0.1.0). Only a finished build is published
 # and tagged.
@@ -57,7 +57,7 @@ jobs:
           done
           # Only what is not there yet: a version cannot be published twice, and a run that failed after publishing
           # (2026-12-22: github answered 503 to the release step) must be able to finish when it runs again.
-          for m in toolbar theme fastscroll pages; do
+          for m in toolbar theme fastscroll pages controls; do
             if curl -sfL -o /dev/null -u "x:$GITHUB_TOKEN" "https://maven.pkg.github.com/$GITHUB_REPOSITORY/com/bompotis/etesian/ui-$m/$V/ui-$m-$V.pom"; then
               echo "ui-$m $V is already published"
             else

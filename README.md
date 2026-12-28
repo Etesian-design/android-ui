@@ -8,6 +8,7 @@ The parts every Etesian app for Android shares, so they look and behave alike: a
 | `ui-theme` | The Etesian page background |
 | `ui-fastscroll` | The alphabet fast scroller for lists (`RecyclerView` and `ListView`) |
 | `ui-pages` | Dark full-page forms and rows, as Etesian's settings pages use |
+| `ui-controls` | Switches, check boxes, radio buttons, sliders, progress bars, text fields and dialog buttons in the same look, for a whole app at once |
 
 They need Android 12 (API 31) or later.
 
@@ -41,15 +42,31 @@ dependencies {
 }
 ```
 
+`ui-controls` is set up once, with the app's colour; every window the app opens then has the look:
+
+```kotlin
+class MyApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        EtesianControls.install(this, 0xFF1885DE.toInt())
+    }
+}
+```
+
+`tools/check-controls.sh` opens pages of such an app and fails when a control on one of them still has Android's own look.
+
+`ui-toolbar` works on any phone: on an Etesian phone the bar takes the place of the system's own, elsewhere it stands above
+the phone's navigation bar and the page is given room for it.
+
 ## Building
 
 ```
-./gradlew assembleRelease          # the four .aar files
+./gradlew assembleRelease          # the five .aar files
 ./gradlew publishToMavenLocal      # into ~/.m2, as version 0.0.0-local
 ```
 
 Each folder also has an `Android.bp`, so an Android (AOSP, LineageOS) build can use this repository as a source
-project: the modules are `etesian-toolbar`, `etesian-theme`, `etesian-fastscroll` and `etesian-pages`.
+project: the modules are `etesian-toolbar`, `etesian-theme`, `etesian-fastscroll`, `etesian-pages` and `etesian-controls`.
 
 ## Contributing
 
