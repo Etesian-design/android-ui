@@ -27,4 +27,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "etesian-android-ui"
 // The folders are the ones the ROM builds from (each has its Android.bp); Gradle builds the same sources.
-include(":toolbar", ":theme", ":fastscroll", ":pages", ":controls")
+include(":toolbar", ":theme", ":fastscroll", ":pages", ":controls", ":widgets")

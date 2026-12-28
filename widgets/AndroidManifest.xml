@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.bompotis.etesian.widgets">
+    <application>
+        <!-- Makes a widget anew when the user's Etesian background, or what the widget shows, changed. -->
+        <service
+            android:name="com.bompotis.etesian.widgets.EtesianWidgetJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>

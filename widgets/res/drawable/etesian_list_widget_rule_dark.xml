@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- n9_list_rule in one look, whatever the mode of who shows it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:bottom="1dp"><color android:color="#000000" /></item>
+    <item android:top="1dp"><color android:color="#26FFFFFF" /></item>
+</layer-list>

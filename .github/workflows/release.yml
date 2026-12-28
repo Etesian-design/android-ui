@@ -57,7 +57,7 @@ jobs:
           done
           # Only what is not there yet: a version cannot be published twice, and a run that failed after publishing
           # (2026-12-22: github answered 503 to the release step) must be able to finish when it runs again.
-          for m in toolbar theme fastscroll pages controls; do
+          for m in toolbar theme fastscroll pages controls widgets; do
             if curl -sfL -o /dev/null -u "x:$GITHUB_TOKEN" "https://maven.pkg.github.com/$GITHUB_REPOSITORY/com/bompotis/etesian/ui-$m/$V/ui-$m-$V.pom"; then
               echo "ui-$m $V is already published"
             else

@@ -1,0 +1,10 @@
+// The home screen widgets' look shared by Etesian's apps: a title, the N9's lines and a list or a grid of pictures.
+android_library {
+    name: "etesian-widgets",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    static_libs: ["etesian-theme"],
+    sdk_version: "current",
+    min_sdk_version: "31",
+}

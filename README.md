@@ -9,6 +9,7 @@ The parts every Etesian app for Android shares, so they look and behave alike: a
 | `ui-fastscroll` | The alphabet fast scroller for lists (`RecyclerView` and `ListView`) |
 | `ui-pages` | Dark full-page forms and rows, as Etesian's settings pages use |
 | `ui-controls` | Switches, check boxes, radio buttons, sliders, progress bars, text fields and dialog buttons in the same look, for a whole app at once |
+| `ui-widgets` | Home screen widgets: a title with a list or a grid of pictures, and a search line, light or dark as the Etesian background |
 
 They need Android 12 (API 31) or later.
 
@@ -61,12 +62,13 @@ the phone's navigation bar and the page is given room for it.
 ## Building
 
 ```
-./gradlew assembleRelease          # the five .aar files
+./gradlew assembleRelease          # the six .aar files
 ./gradlew publishToMavenLocal      # into ~/.m2, as version 0.0.0-local
 ```
 
 Each folder also has an `Android.bp`, so an Android (AOSP, LineageOS) build can use this repository as a source
-project: the modules are `etesian-toolbar`, `etesian-theme`, `etesian-fastscroll`, `etesian-pages` and `etesian-controls`.
+project: the modules are `etesian-toolbar`, `etesian-theme`, `etesian-fastscroll`, `etesian-pages`,
+`etesian-controls` and `etesian-widgets`.
 
 ## Contributing
 
