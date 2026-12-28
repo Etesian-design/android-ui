@@ -129,17 +129,12 @@ abstract class EtesianWidget : AppWidgetProvider() {
 
     private fun views(ctx: Context, c: Content, style: EtesianBackground.Style, fit: WidgetFit): RemoteViews {
         val dark = style.dark
-        val strong = ctx.getColor(if (dark) R.color.etesian_list_widget_text_dark else R.color.etesian_list_widget_text_light)
-        val soft = ctx.getColor(if (dark) R.color.etesian_list_widget_soft_dark else R.color.etesian_list_widget_soft_light)
-        val rule = if (dark) R.drawable.etesian_list_widget_rule_dark else R.drawable.etesian_list_widget_rule_light
+        val strong = strong(ctx, style)
+        val soft = soft(ctx, style)
+        val rule = rule(style)
         fun shown(on: Boolean) = if (on) View.VISIBLE else View.GONE
         val v = RemoteViews(ctx.packageName, if (c.grid) R.layout.etesian_grid_widget else R.layout.etesian_list_widget)
-        v.setInt(android.R.id.background, "setBackgroundResource", when (style) {
-            EtesianBackground.Style.N9_LIGHT -> R.drawable.etesian_list_widget_light
-            EtesianBackground.Style.BLACK -> R.drawable.etesian_list_widget_black
-            EtesianBackground.Style.DARK_GREY -> R.drawable.etesian_list_widget_grey
-            EtesianBackground.Style.WALLPAPER -> R.drawable.etesian_list_widget_glass
-        })
+        v.setInt(android.R.id.background, "setBackgroundResource", panel(style))
         v.setViewVisibility(R.id.etesian_widget_search, shown(c.search != null))
         c.search?.let { s ->
             v.setInt(R.id.etesian_widget_search, "setBackgroundResource", if (dark) R.drawable.etesian_list_widget_field_dark else R.drawable.etesian_list_widget_field_light)
@@ -198,6 +193,19 @@ abstract class EtesianWidget : AppWidgetProvider() {
         /** More than anybody scrolls to in a widget; the app has the rest. */
         const val MOST = 25
         internal val io = Executors.newSingleThreadExecutor()
+
+        // The parts of the look, for a widget with a layout of the app's own.
+        /** The background with its corners. */
+        @JvmStatic fun panel(style: EtesianBackground.Style): Int = when (style) {
+            EtesianBackground.Style.N9_LIGHT -> R.drawable.etesian_list_widget_light
+            EtesianBackground.Style.BLACK -> R.drawable.etesian_list_widget_black
+            EtesianBackground.Style.DARK_GREY -> R.drawable.etesian_list_widget_grey
+            EtesianBackground.Style.WALLPAPER -> R.drawable.etesian_list_widget_glass
+        }
+        /** The line under the title. */
+        @JvmStatic fun rule(style: EtesianBackground.Style): Int = if (style.dark) R.drawable.etesian_list_widget_rule_dark else R.drawable.etesian_list_widget_rule_light
+        @JvmStatic fun strong(ctx: Context, style: EtesianBackground.Style): Int = ctx.getColor(if (style.dark) R.color.etesian_list_widget_text_dark else R.color.etesian_list_widget_text_light)
+        @JvmStatic fun soft(ctx: Context, style: EtesianBackground.Style): Int = ctx.getColor(if (style.dark) R.color.etesian_list_widget_soft_dark else R.color.etesian_list_widget_soft_light)
 
         /** What [widget] shows may be different now. Any thread; nothing happens when none is placed. */
         fun update(ctx: Context, widget: Class<out EtesianWidget>) {
