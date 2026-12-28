@@ -94,6 +94,15 @@ final class EtesianToolbarView extends LinearLayout {
                 getResources().getDisplayMetrics());
     }
 
+    private boolean mBackEnabled = true;
+    private int mBackImage;
+
+    /** For the next [bind]: whether Back works, and the app's own picture of it (0: the bar's own). */
+    void setBackLook(boolean enabled, int image) {
+        mBackEnabled = enabled;
+        mBackImage = image;
+    }
+
     /** Recreates the buttons; [onBack] runs for Back, [listener] gets the items' ids. */
     void bind(Theme theme, boolean back, boolean backRight, List<EtesianToolbar.Item> items,
             EtesianToolbar.Listener listener, Runnable onBack) {
@@ -121,7 +130,8 @@ final class EtesianToolbarView extends LinearLayout {
         }
         if (backButton != null && backRight) all.add(backButton);
         if (tabs) {
-            for (View v : all) addView(v, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+            // Beside tabs Back's cell is narrower: 56 px to their 70 (measured, the N9's Store, 337 px wide).
+            for (View v : all) addView(v, new LayoutParams(0, LayoutParams.MATCH_PARENT, v == backButton ? 0.8f : 1f));
             return;
         }
         // N9 (measured, 480 px wide): the first and last button centres sit 44 px from the
@@ -263,10 +273,17 @@ final class EtesianToolbarView extends LinearLayout {
     /** Back: the N9's rounded button. */
     private View backButton(Runnable onBack) {
         final ImageView back = new ImageView(getContext());
-        back.setBackground(new SquircleDrawable(new int[] {mTheme.buttonTop, mTheme.buttonBottom},
-                Math.max(1, dp(1)), mTheme.stroke, 0));
-        back.setImageDrawable(new ArrowDrawable(mTheme.icon));
+        if (mBackImage != 0) {
+            back.setImageResource(mBackImage);
+            back.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        } else {
+            back.setBackground(new SquircleDrawable(new int[] {mTheme.buttonTop, mTheme.buttonBottom},
+                    Math.max(1, dp(1)), mTheme.stroke, 0));
+            back.setImageDrawable(new ArrowDrawable(mTheme.icon));
+            if (!mBackEnabled) back.setImageAlpha(90);
+        }
         back.setContentDescription("Back");
+        back.setEnabled(mBackEnabled);
         back.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             onBack.run();

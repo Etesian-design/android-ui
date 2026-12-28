@@ -195,6 +195,8 @@ public final class EtesianToolbar {
     private final Activity mActivity;
     private final String mClickAction;
     private boolean mBack = true;
+    private boolean mBackEnabled = true;
+    private int mBackImage;
     private String mStyle;
     private boolean mHidden;
     private List<Item> mItems;
@@ -260,6 +262,23 @@ public final class EtesianToolbar {
     /** Whether the system Back button is shown with the items (main screens usually omit it). */
     public EtesianToolbar setBack(boolean back) {
         mBack = back;
+        if (mItems != null) send();
+        return this;
+    }
+
+    /**
+     * Back stays in its place but does nothing (true: works, the default), as in the N9's Store: there the bar is the
+     * same on every page, and on the main ones Back is greyed.
+     */
+    public EtesianToolbar setBackEnabled(boolean enabled) {
+        mBackEnabled = enabled;
+        if (mItems != null) send();
+        return this;
+    }
+
+    /** The app's own picture of the whole Back button (square, as it is now: enabled or not); 0 for the bar's own. */
+    public EtesianToolbar setBackImage(int drawableRes) {
+        mBackImage = drawableRes;
         if (mItems != null) send();
         return this;
     }
@@ -387,6 +406,7 @@ public final class EtesianToolbar {
             mView.requestApplyInsets();
         }
         applyShown();
+        mView.setBackLook(mBackEnabled, mBackImage);
         mView.bind(theme(), mBack, Settings.Secure.getInt(mActivity.getContentResolver(),
                 "etesian_toolbar_back_side", 0) == 1, mItems, mListener, this::back);
     }
@@ -448,12 +468,13 @@ public final class EtesianToolbar {
         }
         final boolean narrow = isNarrow(width);
         if (narrow != mNarrow) { mNarrow = narrow; applyShown(); }
-        final int key = java.util.Objects.hash(System.identityHashCode(mItems), mBack, mCaption, start, end, width,
+        final int key = java.util.Objects.hash(System.identityHashCode(mItems), mBack, mBackEnabled, mBackImage, mCaption, start, end, width,
                 System.identityHashCode(mHeaderView));
         if (key != mHeaderKey || mHeader.getVisibility() != View.VISIBLE) {
             mHeaderKey = key;
             // A narrow window takes the phone pattern: Back and the actions on the bottom bar, the title bar keeps
             // the title and the window buttons (the web shell's XWindow, narrowAt 560).
+            mHeader.setBackLook(mBackEnabled, mBackImage);
             mHeader.bindHeader(theme(), mBack && !narrow, narrow ? java.util.Collections.emptyList() : mItems,
                     mListener, this::back, mCaption, start, end, title(), width, mHeaderView);
             mHeader.setVisibility(View.VISIBLE);
@@ -652,7 +673,7 @@ public final class EtesianToolbar {
         mActivity.sendBroadcast(new Intent(ACTION_SET).setPackage(SYSTEMUI)
                 .putExtra(EXTRA_TASK, mActivity.getTaskId())
                 .putExtra(EXTRA_COMPONENT, mActivity.getComponentName().flattenToString())
-                .putExtra(EXTRA_BACK, mBack)
+                .putExtra(EXTRA_BACK, mBack && mBackEnabled)
                 .putExtra("style", mStyle)
                 .putExtra("hidden", mHidden)
                 // drawn here, in the page: SystemUI draws nothing and takes no touches for it
