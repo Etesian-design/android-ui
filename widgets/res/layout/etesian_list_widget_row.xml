@@ -12,10 +12,18 @@
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
+        android:paddingStart="14dp"
         android:paddingTop="8dp"
-        android:paddingEnd="16dp"
+        android:paddingEnd="14dp"
         android:paddingBottom="8dp">
+
+        <ImageView
+            android:id="@+id/etesian_widget_item_mark"
+            android:layout_width="11dp"
+            android:layout_height="11dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="0dp"

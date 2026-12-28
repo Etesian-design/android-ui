@@ -14,6 +14,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -42,7 +43,7 @@ import kotlin.math.sign
 import kotlin.math.sin
 
 /**
- * A home screen widget in the Etesian look: a title over the N9's line, then rows of text or a grid of pictures, light
+ * A home screen widget in the Etesian look, which is Belle's: a title, then rows of text or a grid of pictures, light
  * or dark as the user's Etesian background is. An app says what is in it ([content]) and calls [update] when that
  * changed; the rest is done here:
  *  - nothing is asked again and again: it is made anew when the app says so, when one of [watched] changed, when its
@@ -62,9 +63,11 @@ abstract class EtesianWidget : AppWidgetProvider() {
     /**
      * What the widget shows. [open]: the activity behind the title. [item]: the activity behind an item, always named
      * by its class; an item's own [Item.open] is added to it.
+     * [head]: a drawable the title stands on in white, such as Belle's orange one for feeds; [mark]: one in front of the
+     * strong items of a list.
      */
     class Content(val title: String, val empty: String, val items: List<Item>, val open: Intent, val item: Intent,
-                  val grid: Boolean = false, val search: Search? = null)
+                  val grid: Boolean = false, val search: Search? = null, val head: Int = 0, val mark: Int = 0)
 
     /** Read now; never on the main thread. */
     protected abstract fun content(ctx: Context): Content
@@ -146,10 +149,11 @@ abstract class EtesianWidget : AppWidgetProvider() {
         }
         v.setViewVisibility(R.id.etesian_widget_head, shown(fit.title))
         v.setTextViewText(R.id.etesian_widget_title, c.title)
-        v.setTextColor(R.id.etesian_widget_title, strong)
+        v.setTextColor(R.id.etesian_widget_title, if (c.head != 0) Color.WHITE else strong)
+        v.setInt(R.id.etesian_widget_head, "setBackgroundResource", c.head)
         v.setOnClickPendingIntent(R.id.etesian_widget_head, activity(ctx, c.open, "open"))
         v.setImageViewResource(R.id.etesian_widget_rule, rule)
-        v.setViewVisibility(R.id.etesian_widget_rule, shown((fit.title || c.search != null) && fit.items))
+        v.setViewVisibility(R.id.etesian_widget_rule, shown((fit.title && c.head == 0 || !fit.title && c.search != null) && fit.items))
         v.setTextViewText(R.id.etesian_widget_empty, c.empty)
         v.setTextColor(R.id.etesian_widget_empty, soft)
         v.setOnClickPendingIntent(R.id.etesian_widget_empty, activity(ctx, c.open, "open"))
@@ -173,6 +177,9 @@ abstract class EtesianWidget : AppWidgetProvider() {
         v.setViewVisibility(R.id.etesian_widget_item_picture, if (pictured) View.VISIBLE else View.GONE)
         if (pictured) v.setImageViewBitmap(R.id.etesian_widget_item_picture, it.picture)
         if (!c.grid) {
+            // an empty place where there is no mark, so that all titles stand in one line
+            v.setViewVisibility(R.id.etesian_widget_item_mark, if (c.mark == 0) View.GONE else if (it.strong) View.VISIBLE else View.INVISIBLE)
+            v.setImageViewResource(R.id.etesian_widget_item_mark, c.mark)
             v.setTextViewText(R.id.etesian_widget_item_detail, it.detail)
             v.setTextColor(R.id.etesian_widget_item_detail, soft)
             v.setViewVisibility(R.id.etesian_widget_item_detail, if (it.detail.isEmpty()) View.GONE else View.VISIBLE)

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is new in Belle's RSS widget. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="270" android:startColor="#F79A3A" android:endColor="#D9560C" />
+    <corners android:radius="4dp" />
+    <size android:width="11dp" android:height="11dp" />
+</shape>
