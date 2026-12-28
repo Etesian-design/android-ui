@@ -43,6 +43,12 @@ import java.util.List;
 final class EtesianToolbarView extends LinearLayout {
     static final int BAR_HEIGHT_DP = 64;
     private static final int BUTTON_DP = 48;
+    /**
+     * On other phones the bar stands on top of the phone's own navigation strip, so the N9's 64 made the two together a
+     * tenth of the screen: 48 (the design's own, docs/04-spacing-sizing.md), the least a finger needs, with smaller buttons.
+     */
+    static final int BAR_HEIGHT_STANDALONE_DP = 48;
+    private static final int BUTTON_STANDALONE_DP = 40;
     private static final String TAG = "EtesianToolbar";
 
     /** Colours for one theme (as SystemUI's). */
@@ -81,9 +87,11 @@ final class EtesianToolbarView extends LinearLayout {
         setWillNotDraw(false);
         // Taps on the bar never fall through to the page under it.
         setClickable(true);
-        mButtonSize = dp(BUTTON_DP);
+        mStandalone = EtesianToolbar.isStandalone(context);
+        mButtonSize = dp(mStandalone ? BUTTON_STANDALONE_DP : BUTTON_DP);
     }
 
+    private final boolean mStandalone;
     private int mFoot;
 
     /** The phone's own navigation bar under the bar (not on an Etesian phone): black, as the N9's bezel, [px] high. */
@@ -95,7 +103,8 @@ final class EtesianToolbarView extends LinearLayout {
     }
 
     static int barHeightPx(Context context) {
-        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, BAR_HEIGHT_DP,
+        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
+                EtesianToolbar.isStandalone(context) ? BAR_HEIGHT_STANDALONE_DP : BAR_HEIGHT_DP,
                 context.getResources().getDisplayMetrics());
     }
 
@@ -300,6 +309,11 @@ final class EtesianToolbarView extends LinearLayout {
         });
         final FrameLayout cell = new FrameLayout(getContext());
         cell.addView(back, new FrameLayout.LayoutParams(mButtonSize, mButtonSize, Gravity.CENTER));
+        if (mBackEnabled && mStandalone && !mHeaderMode) {
+            // The whole cell takes the press, not only the smaller button.
+            cell.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            cell.setOnClickListener(v -> back.performClick());
+        }
         return cell;
     }
 
@@ -326,8 +340,12 @@ final class EtesianToolbarView extends LinearLayout {
             press.addState(new int[] {android.R.attr.state_pressed},
                     new SquircleDrawable(new int[] {mTheme.selected, mTheme.selected}, 0, 0, mButtonSize));
             target.setBackground(press);
+            if (item.mEnabled && mStandalone && !mHeaderMode) {
+                cell.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+                cell.setOnClickListener(v -> target.performClick());
+            }
         }
-        final int iconPx = mHeaderMode ? Math.round(mButtonSize * 0.62f) : dp(30);
+        final int iconPx = mHeaderMode ? Math.round(mButtonSize * 0.62f) : dp(mStandalone ? 26 : 30);
         target.addView(icon, new FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER));
         if (!TextUtils.isEmpty(item.mBadge)) {
             final TextView b = new TextView(getContext());

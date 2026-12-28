@@ -253,8 +253,7 @@ public final class EtesianToolbar {
     private Boolean mShown;
     /** Not on an Etesian phone ({@link #isStandalone}): the page is moved up for the bar here, not by the system. */
     private final boolean mStandalone;
-    /** The navigation bar's height under the bar (standalone); the page's root the inset is given to, and its padding. */
-    private int mNavHeight;
+    /** Standalone: the page's root the inset is given to, and its padding. */
     private View mPage;
     private int mPagePadding;
     /** Whether the navigation bar is showing (the page's own full screen hides it). */
@@ -482,10 +481,8 @@ public final class EtesianToolbar {
         mNavVisible = insets.isVisible(WindowInsets.Type.navigationBars());
         mImeVisible = insets.isVisible(WindowInsets.Type.ime());
         final int nav = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
-        if (nav != mNavHeight) {
-            mNavHeight = nav;
-            mView.setFoot(nav);
-        }
+        // Told every time: a bar taken away and shown again (a menu over the page) is a new one that knows nothing of it.
+        mView.setFoot(nav);
         final int h = nav + EtesianToolbarView.barHeightPx(mActivity);
         final FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mView.getLayoutParams();
         if (lp.height != h) {

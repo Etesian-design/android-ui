@@ -116,8 +116,9 @@ public final class EtesianMenu {
             w.setWindowAnimations(0);
             frame.setBackgroundColor(DIM);
         }
-        // The system toolbar steps aside while the menu covers it.
-        EtesianToolbar bar = EtesianToolbar.isAvailable(activity)
+        // The system toolbar steps aside while the menu covers it. On other phones it is only covered: taking it away
+        // moved the page and left the phone's own strip white.
+        EtesianToolbar bar = EtesianToolbar.isAvailable(activity) && !EtesianToolbar.isStandalone(activity)
                 ? EtesianToolbar.of(activity) : null;
         if (bar != null) bar.setHidden(true);
         dialog.setOnDismissListener(d -> { if (bar != null) bar.setHidden(false); });
