@@ -19,6 +19,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -70,8 +71,13 @@ public final class EtesianMenu {
                 new int[]{CARD_TOP, CARD_BOTTOM});
         bg.setCornerRadius(dp(activity, 14));
         bg.setStroke(Math.max(1, dp(activity, 1) / 2), 0x14000000);
-        card.setBackground(bg);
-        card.setClipToOutline(true);
+        // A long menu (many labels, many accounts) scrolls inside the card.
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setBackground(bg);
+        scroll.setClipToOutline(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        scroll.addView(card);
 
         boolean first = true;
         for (int i = 0; i < menu.size(); i++) {
@@ -95,8 +101,8 @@ public final class EtesianMenu {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM);
-        lp.setMargins(inset, 0, inset, inset);
-        frame.addView(card, lp);
+        lp.setMargins(inset, dp(activity, 64), inset, inset);
+        frame.addView(scroll, lp);
         // A tap on the dimmed page closes the menu.
         frame.setOnClickListener(v -> dialog.cancel());
         card.setClickable(true);
@@ -118,10 +124,10 @@ public final class EtesianMenu {
         dialog.show();
 
         // Rises from the bottom, as on the N9.
-        card.setTranslationY(dp(activity, 400));
+        scroll.setTranslationY(dp(activity, 400));
         frame.setAlpha(0f);
         ObjectAnimator.ofFloat(frame, View.ALPHA, 0f, 1f).setDuration(150).start();
-        ObjectAnimator up = ObjectAnimator.ofFloat(card, View.TRANSLATION_Y, dp(activity, 400), 0f);
+        ObjectAnimator up = ObjectAnimator.ofFloat(scroll, View.TRANSLATION_Y, dp(activity, 400), 0f);
         up.setDuration(220);
         up.setInterpolator(new DecelerateInterpolator(1.6f));
         up.start();
