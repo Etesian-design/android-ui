@@ -173,7 +173,49 @@ public final class EtesianToolbar {
     public static boolean isAvailable(Context context) {
         // A PC always has it: there it is the windows' title bars (the phone's bottom bar setting is off there).
         return Settings.Secure.getInt(context.getContentResolver(), "etesian_bottom_bar", 0) == 1
+                || isStandalone(context)
                 || context.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PC);
+    }
+
+    /**
+     * Whether this phone is not an Etesian one: there the setting was never written (Etesian writes it, on or off, before
+     * any app runs). The library then does alone what SystemUI does there: the bar stands above the phone's own navigation
+     * bar, and the page is told of an inset as high as both.
+     */
+    public static boolean isStandalone(Context context) {
+        return Settings.Secure.getString(context.getContentResolver(), "etesian_bottom_bar") == null
+                && !context.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PC);
+    }
+
+    /**
+     * Gives every page of [app] that sets no items a bar with Back alone, as the system gives it on an Etesian phone;
+     * there this does nothing. Not to the app's first page, nor to dialogs and see-through windows. Such pages need no
+     * arrow at their top: {@code setDisplayHomeAsUpEnabled(!EtesianToolbar.isAvailable(this))}.
+     */
+    public static void backOnEveryPage(Application app) {
+        if (!isStandalone(app)) return;
+        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityPostCreated(Activity a, Bundle b) {
+                final EtesianToolbar had = sInstances.get(a);
+                if (had != null && (had.mItems != null || had.mHidden)) return;
+                final Intent i = a.getIntent();
+                if (i != null && i.hasCategory(Intent.CATEGORY_LAUNCHER)) return;
+                final TypedArray t = a.obtainStyledAttributes(
+                        new int[] {android.R.attr.windowIsFloating, android.R.attr.windowIsTranslucent});
+                final boolean over = t.getBoolean(0, false) || t.getBoolean(1, false);
+                t.recycle();
+                if (!over) of(a).setBack(true).setItems(new ArrayList<>(), null);
+            }
+
+            @Override public void onActivityCreated(Activity a, Bundle b) {}
+            @Override public void onActivityStarted(Activity a) {}
+            @Override public void onActivityResumed(Activity a) {}
+            @Override public void onActivityPaused(Activity a) {}
+            @Override public void onActivityStopped(Activity a) {}
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+            @Override public void onActivityDestroyed(Activity a) {}
+        });
     }
 
     /** The bottom bar, not the side strip (which stays SystemUI's, over every app). */
@@ -209,6 +251,12 @@ public final class EtesianToolbar {
     private int mCaption;
     /** Set by {@link #setShown}: the page slides the bar itself (full screen viewers). */
     private Boolean mShown;
+    /** Not on an Etesian phone ({@link #isStandalone}): the page is moved up for the bar here, not by the system. */
+    private final boolean mStandalone;
+    /** The navigation bar's height under the bar (standalone); the page's root the inset is given to, and its padding. */
+    private int mNavHeight;
+    private View mPage;
+    private int mPagePadding;
     /** Whether the navigation bar is showing (the page's own full screen hides it). */
     private boolean mNavVisible = true;
 
@@ -224,6 +272,7 @@ public final class EtesianToolbar {
 
     private EtesianToolbar(Activity activity) {
         mActivity = activity;
+        mStandalone = isStandalone(activity);
         mClickAction = "com.bompotis.etesian.toolbar.CLICK." + activity.getPackageName() + "."
                 + System.identityHashCode(activity);
         activity.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -352,6 +401,7 @@ public final class EtesianToolbar {
         mItems = null;
         showInWindow();
         unregisterClicks();
+        if (mStandalone) return;
         mActivity.sendBroadcast(new Intent(ACTION_CLEAR).setPackage(SYSTEMUI)
                 .putExtra(EXTRA_TASK, mActivity.getTaskId())
                 .putExtra(EXTRA_COMPONENT, mActivity.getComponentName().flattenToString()));
@@ -365,9 +415,11 @@ public final class EtesianToolbar {
             if (mView != null) decor.removeView(mView);
             mView = null;
             removeHeader(decor);
+            if (mPage != null) mPage.requestApplyInsets();
             return;
         }
         showHeader(decor);
+        if (mStandalone) makeRoom(decor);
         if (mView == null) {
             mView = new EtesianToolbarView(mActivity);
             // Over the decor's own navigation bar background, without a shadow.
@@ -382,6 +434,10 @@ public final class EtesianToolbar {
                 final WindowInsets insets = root != null ? root : dispatched;
                 // The height even while the page hides the navigation bar (full screen), so the
                 // bar can slide out and back in whole.
+                if (mStandalone) {
+                    standAlone(decor);
+                    return dispatched;
+                }
                 final int h = insets.getInsetsIgnoringVisibility(
                         WindowInsets.Type.navigationBars()).bottom;
                 final FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
@@ -400,6 +456,7 @@ public final class EtesianToolbar {
             // The decor pads its children for the navigation bar in some apps (Calendar): the bar
             // then sat a bar's height above the bottom, over an empty strip (2026-11-04).
             decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (mStandalone) standAlone(decor);
                 fitBottom(decor);
                 applyShown();
             });
@@ -409,6 +466,104 @@ public final class EtesianToolbar {
         mView.setBackLook(mBackEnabled, mBackImage);
         mView.bind(theme(), mBack, Settings.Secure.getInt(mActivity.getContentResolver(),
                 "etesian_toolbar_back_side", 0) == 1, mItems, mListener, this::back);
+    }
+
+    private boolean mImeVisible;
+    /** Whether the page's root was ever given insets: an app that uses them up at the decor leaves it none. */
+    private boolean mPageTold;
+
+    /**
+     * Standalone: sizes the bar and the room for it by the window's own insets, read here because an app may use them up
+     * before they reach the bar (Calendar).
+     */
+    private void standAlone(FrameLayout decor) {
+        final WindowInsets insets = decor.getRootWindowInsets();
+        if (mView == null || insets == null) return;
+        mNavVisible = insets.isVisible(WindowInsets.Type.navigationBars());
+        mImeVisible = insets.isVisible(WindowInsets.Type.ime());
+        final int nav = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
+        if (nav != mNavHeight) {
+            mNavHeight = nav;
+            mView.setFoot(nav);
+        }
+        final int h = nav + EtesianToolbarView.barHeightPx(mActivity);
+        final FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mView.getLayoutParams();
+        if (lp.height != h) {
+            lp.height = h;
+            mView.post(() -> { if (mView != null) mView.setLayoutParams(lp); });
+        }
+        if (mPage != null && !mPageTold) padPage(
+                (hasRoom(decor) ? EtesianToolbarView.barHeightPx(mActivity) : 0) + underKeyboard(insets));
+        fitBottom(decor);
+        applyShown();
+        final android.view.WindowInsetsController c = mActivity.getWindow().getInsetsController();
+        if (c != null && hasRoom(decor)) { // the phone's own line or buttons, light on the black foot
+            c.setSystemBarsAppearance(0, android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        }
+    }
+
+    /** Whether the bar takes room from the page now. */
+    private boolean hasRoom(FrameLayout decor) {
+        return mView != null && !mHidden && !mImeVisible && mNavVisible && (mCaption <= 0 || mNarrow) && !hasOwnBack(decor);
+    }
+
+    /**
+     * How much of a page that asks to be resized the keyboard still covers: Android 17 no longer resizes the ones
+     * that are not edge to edge, and their field stayed behind the keyboard.
+     */
+    private int underKeyboard(WindowInsets root) {
+        final int adjust = mActivity.getWindow().getAttributes().softInputMode
+                & android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
+        if (!mImeVisible || adjust != android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) return 0;
+        final int moved = ((FrameLayout.LayoutParams) mPage.getLayoutParams()).bottomMargin;
+        return Math.max(0, root.getInsets(WindowInsets.Type.ime()).bottom - moved);
+    }
+
+    private void padPage(int bar) {
+        if (mPage.getPaddingBottom() == mPagePadding + bar) return;
+        mPage.post(() -> {
+            if (mPage != null) mPage.setPadding(mPage.getPaddingLeft(), mPage.getPaddingTop(), mPage.getPaddingRight(), mPagePadding + bar);
+        });
+    }
+
+    /**
+     * Standalone: the page's root is given the bar's height on top of the navigation bar's inset, as the Etesian system
+     * gives it to every window, so a page that keeps clear of the navigation bar keeps clear of the bar. A page that is
+     * not edge-to-edge never sees that inset (the decor has used it): it gets the bar's height as padding.
+     */
+    private void makeRoom(FrameLayout decor) {
+        if (mPage != null || decor.getChildCount() == 0) return;
+        View page = null;
+        for (int i = 0; i < decor.getChildCount() && page == null; i++) {
+            final View c = decor.getChildAt(i);
+            if (c.findViewById(android.R.id.content) != null) page = c;
+        }
+        if (page == null) return;
+        mPage = page;
+        mPagePadding = page.getPaddingBottom();
+        page.setOnApplyWindowInsetsListener((v, insets) -> {
+            // Visibility by the window's own: what the decor has used up no longer says it here.
+            final WindowInsets root = v.getRootWindowInsets() != null ? v.getRootWindowInsets() : insets;
+            mImeVisible = root.isVisible(WindowInsets.Type.ime());
+            mNavVisible = root.isVisible(WindowInsets.Type.navigationBars());
+            final int bar = hasRoom(decor) ? EtesianToolbarView.barHeightPx(mActivity) : 0;
+            // The decor has used the navigation bar's inset: the page gets padding instead (in [standAlone] too).
+            mPageTold = insets.getInsets(WindowInsets.Type.navigationBars()).bottom > 0
+                    || root.getInsets(WindowInsets.Type.navigationBars()).bottom == 0;
+            padPage(mPageTold ? 0 : bar + underKeyboard(root));
+            if (bar == 0 || !mPageTold) return v.onApplyWindowInsets(insets);
+            return v.onApplyWindowInsets(new WindowInsets.Builder(insets)
+                    .setInsets(WindowInsets.Type.navigationBars(), withBottom(
+                            insets.getInsets(WindowInsets.Type.navigationBars()), bar))
+                    .setInsets(WindowInsets.Type.tappableElement(), withBottom(
+                            insets.getInsets(WindowInsets.Type.tappableElement()), bar))
+                    .build());
+        });
+        page.requestApplyInsets();
+    }
+
+    private static android.graphics.Insets withBottom(android.graphics.Insets i, int more) {
+        return android.graphics.Insets.of(i.left, i.top, i.right, i.bottom + more);
     }
 
     /**
@@ -584,6 +739,7 @@ public final class EtesianToolbar {
         if (mView == null || mSliding) return;
         final boolean show = mView.getLayoutParams().height > 0 && (mCaption <= 0 || mNarrow)
                 && (mShown != null ? mShown : mNavVisible)
+                && !(mStandalone && mImeVisible) // under the keyboard, as on an Etesian phone
                 && !hasOwnBack(mView.getRootView());
         mView.setTranslationY(show ? 0f : mView.getLayoutParams().height);
         mView.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
@@ -658,6 +814,7 @@ public final class EtesianToolbar {
 
     private void send() {
         showInWindow();
+        if (mStandalone) return; // no Etesian SystemUI to tell
         if (!mRegistered) {
             mActivity.registerReceiver(mClicks, new IntentFilter(mClickAction),
                     Context.RECEIVER_NOT_EXPORTED);

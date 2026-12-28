@@ -84,6 +84,16 @@ final class EtesianToolbarView extends LinearLayout {
         mButtonSize = dp(BUTTON_DP);
     }
 
+    private int mFoot;
+
+    /** The phone's own navigation bar under the bar (not on an Etesian phone): black, as the N9's bezel, [px] high. */
+    void setFoot(int px) {
+        if (mFoot == px) return;
+        mFoot = px;
+        setPadding(0, 0, 0, px);
+        invalidate();
+    }
+
     static int barHeightPx(Context context) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, BAR_HEIGHT_DP,
                 context.getResources().getDisplayMetrics());
@@ -387,10 +397,15 @@ final class EtesianToolbarView extends LinearLayout {
     protected void onDraw(Canvas canvas) {
         // A vertical gradient, a dark edge over a light line at the top.
         final int line = Math.max(1, dp(1));
-        mFillPaint.setShader(new LinearGradient(0, 0, 0, getHeight(), mTheme.top, mTheme.bottom,
+        final int h = getHeight() - mFoot;
+        mFillPaint.setShader(new LinearGradient(0, 0, 0, h, mTheme.top, mTheme.bottom,
                 Shader.TileMode.CLAMP));
-        canvas.drawRect(0, 0, getWidth(), getHeight(), mFillPaint);
+        canvas.drawRect(0, 0, getWidth(), h, mFillPaint);
         mFillPaint.setShader(null);
+        if (mFoot > 0) {
+            mFillPaint.setColor(Color.BLACK);
+            canvas.drawRect(0, h, getWidth(), getHeight(), mFillPaint);
+        }
         if (mHeaderMode) {
             // A title bar's edge is at its foot, against the page.
             mFillPaint.setColor(mTheme.edge);
