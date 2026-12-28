@@ -6,5 +6,15 @@
             android:name="com.bompotis.etesian.widgets.EtesianWidgetJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Chooses the look of one placed widget; the home screen opens it. -->
+        <activity
+            android:name="com.bompotis.etesian.widgets.EtesianWidgetLookActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.Alert">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

@@ -44,7 +44,8 @@ import kotlin.math.sin
 
 /**
  * A home screen widget in the Etesian look, which is Belle's: a title, then rows of text or a grid of pictures, light
- * or dark as the user's Etesian background is. An app says what is in it ([content]) and calls [update] when that
+ * or dark as the user's Etesian background is, or as
+ * chosen for this one ([EtesianWidgetLookActivity], named as `configure` in the app's widget xml). An app says what is in it ([content]) and calls [update] when that
  * changed; the rest is done here:
  *  - nothing is asked again and again: it is made anew when the app says so, when one of [watched] changed, when its
  *    size, the day, the clock, the language or the background did;
@@ -86,6 +87,8 @@ abstract class EtesianWidget : AppWidgetProvider() {
     }
     final override fun onUpdate(ctx: Context, awm: AppWidgetManager, ids: IntArray) = again(ctx)
     final override fun onAppWidgetOptionsChanged(ctx: Context, awm: AppWidgetManager, id: Int, o: Bundle) = again(ctx)
+    final override fun onDeleted(ctx: Context, ids: IntArray) = WidgetLooks.forget(ctx, ids)
+    final override fun onRestored(ctx: Context, old: IntArray, new: IntArray) = WidgetLooks.moved(ctx, old, new)
     final override fun onDisabled(ctx: Context) = again(ctx)
 
     private fun again(ctx: Context) {
@@ -99,8 +102,8 @@ abstract class EtesianWidget : AppWidgetProvider() {
             val ids = awm.getAppWidgetIds(ComponentName(ctx, javaClass))
             if (ids.isEmpty()) return rest(ctx)
             val c = content(ctx)
-            val style = EtesianBackground.content(ctx)
             for (id in ids) {
+                val style = WidgetLooks.of(ctx, id)
                 val sizes = sizes(awm.getAppWidgetOptions(id))
                 val fits = sizes.associateWith { WidgetFit.of(it.width, it.height, c.search != null) }
                 awm.updateAppWidget(id, if (fits.values.distinct().size == 1) views(ctx, c, style, fits.values.first())

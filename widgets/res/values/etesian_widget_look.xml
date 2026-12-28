@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="etesian_widget_look">Widget look</string>
+    <string name="etesian_widget_look_background">Same as the Etesian background</string>
+    <string name="etesian_widget_look_paper">Paper</string>
+    <string name="etesian_widget_look_black">Black</string>
+    <string name="etesian_widget_look_glass">Dark glass</string>
+    <string name="etesian_widget_look_clear">See-through</string>
+</resources>
