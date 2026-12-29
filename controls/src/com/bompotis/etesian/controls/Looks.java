@@ -178,6 +178,28 @@ final class Looks {
         }
     }
 
+    /** A flat squircle over the whole of its bounds. */
+    static final class Shape extends Base {
+        private final int mColour;
+
+        Shape(int colour) {
+            super(1);
+            mColour = colour;
+        }
+
+        @Override
+        public void draw(Canvas c) {
+            final Rect b = getBounds();
+            fill(c, Squircle.path(b.left, b.top, b.right, b.bottom), mColour);
+        }
+
+        @Override
+        public void getOutline(android.graphics.Outline o) {
+            final Rect b = getBounds();
+            o.setPath(Squircle.path(b.left, b.top, b.right, b.bottom));
+        }
+    }
+
     /** A slider's groove (4dp, shaded inside) or a progress bar (6dp), filled with the accent to the level. */
     static final class Bar extends Base {
         private final boolean mGroove, mDark;

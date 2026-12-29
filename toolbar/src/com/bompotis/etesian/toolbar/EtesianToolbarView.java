@@ -18,7 +18,6 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
@@ -355,10 +354,7 @@ final class EtesianToolbarView extends LinearLayout {
             b.setGravity(Gravity.CENTER);
             b.setMinWidth(dp(18));
             b.setPadding(dp(5), 0, dp(5), 0);
-            final GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(dp(9));
-            bg.setColor(mTheme.badge);
-            b.setBackground(bg);
+            b.setBackground(new SquircleDrawable(new int[] {mTheme.badge, mTheme.badge}, 0, 0, 0));
             final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT, dp(18), Gravity.CENTER);
             lp.leftMargin = dp(18);

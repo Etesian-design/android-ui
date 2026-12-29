@@ -81,6 +81,16 @@ public final class EtesianControls {
         return new Looks.Lit(c.getResources().getDisplayMetrics().density, base);
     }
 
+    /** The design system's squircle in this box, for what an app draws itself; wider than tall, its halves at the ends. */
+    public static android.graphics.Path squircle(float left, float top, float right, float bottom) {
+        return Squircle.path(left, top, right, bottom);
+    }
+
+    /** A plain squircle in [colour] that fills its view: a badge, a small button's face. */
+    public static android.graphics.drawable.Drawable shape(int colour) {
+        return new Looks.Shape(colour);
+    }
+
     /** What a row of segments (tabs) stands on. */
     public static android.graphics.drawable.Drawable segments(android.content.Context c) {
         return new Looks.Groove(c.getResources().getDisplayMetrics().density);
@@ -101,11 +111,16 @@ public final class EtesianControls {
         root.setTag(R.id.etesian_controls_done, Boolean.TRUE);
         final boolean[] dirty = {true};
         final ViewTreeObserver.OnGlobalLayoutListener laidOut = () -> dirty[0] = true;
-        // Before a frame is drawn, what was added since the last one; when there was something, it is measured again first.
+        // Before each frame is drawn, what was added since the last one; when there was something, it is measured again
+        // first. Each frame and not only after a layout: a list puts in the rows that scroll into view without one, and
+        // their switches kept Android's look until something else on the page was laid out.
         final ViewTreeObserver.OnPreDrawListener draw = () -> {
+            if (style(root)) {
+                dirty[0] = true;
+                return false;
+            }
             if (!dirty[0]) return true;
             dirty[0] = false;
-            if (style(root)) return false;
             if (Log.isLoggable(TAG, Log.DEBUG)) tell(root);
             return true;
         };
@@ -189,6 +204,7 @@ public final class EtesianControls {
             call(b, "setButtonIconDrawable", Drawable.class, null); // MaterialCheckBox's own tick
             call(b, "setUseMaterialThemeColors", boolean.class, false);
             b.setButtonDrawable(new Looks.Box(d, b instanceof RadioButton, onDark(b), mAccent));
+            b.requestLayout(); // in a list's row it was measured for Android's smaller box, and ours was cut off
         } else {
             return false;
         }
