@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The head of Belle's RSS widget. -->
+<!-- The head of Belle's RSS widget: amber to red. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:angle="270" android:startColor="#F7A13A" android:endColor="#E5620F" />
-    <corners android:topLeftRadius="11dp" android:topRightRadius="11dp" />
+    <gradient android:angle="270" android:startColor="#E9A02A" android:centerColor="#EC7422" android:endColor="#EB4923" />
+    <corners android:topLeftRadius="8dp" android:topRightRadius="8dp" />
 </shape>

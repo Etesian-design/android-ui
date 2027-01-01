@@ -14,7 +14,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -140,7 +139,8 @@ abstract class EtesianWidget : AppWidgetProvider() {
         val rule = rule(style)
         fun shown(on: Boolean) = if (on) View.VISIBLE else View.GONE
         val v = RemoteViews(ctx.packageName, if (c.grid) R.layout.etesian_grid_widget else R.layout.etesian_list_widget)
-        v.setInt(android.R.id.background, "setBackgroundResource", panel(style))
+        v.setInt(android.R.id.background, "setBackgroundResource",
+            if (c.head != 0 && !dark) R.drawable.etesian_list_widget_feed else panel(style))
         v.setViewVisibility(R.id.etesian_widget_search, shown(c.search != null))
         c.search?.let { s ->
             v.setInt(R.id.etesian_widget_search, "setBackgroundResource", if (dark) R.drawable.etesian_list_widget_field_dark else R.drawable.etesian_list_widget_field_light)
@@ -152,7 +152,7 @@ abstract class EtesianWidget : AppWidgetProvider() {
         }
         v.setViewVisibility(R.id.etesian_widget_head, shown(fit.title))
         v.setTextViewText(R.id.etesian_widget_title, c.title)
-        v.setTextColor(R.id.etesian_widget_title, if (c.head != 0) Color.WHITE else strong)
+        v.setTextColor(R.id.etesian_widget_title, if (c.head != 0) HEAD_TEXT else strong)
         v.setInt(R.id.etesian_widget_head, "setBackgroundResource", c.head)
         v.setOnClickPendingIntent(R.id.etesian_widget_head, activity(ctx, c.open, "open"))
         v.setImageViewResource(R.id.etesian_widget_rule, rule)
@@ -202,6 +202,8 @@ abstract class EtesianWidget : AppWidgetProvider() {
         private const val ACTION_DAY = "com.bompotis.etesian.widgets.DAY"
         /** More than anybody scrolls to in a widget; the app has the rest. */
         const val MOST = 25
+        /** The title on a coloured head: Belle's warm white. */
+        private const val HEAD_TEXT = 0xFFFFF0DA.toInt()
         internal val io = Executors.newSingleThreadExecutor()
 
         // The parts of the look, for a widget with a layout of the app's own.

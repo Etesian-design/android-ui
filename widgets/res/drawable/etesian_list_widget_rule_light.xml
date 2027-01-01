@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Belle's thin line between two rows, in one look, whatever the mode of who shows it. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:left="14dp" android:right="14dp" android:bottom="1dp"><color android:color="#DADADD" /></item>
+    <item android:left="6dp" android:right="6dp" android:bottom="1dp"><color android:color="#CBCBCB" /></item>
 </layer-list>

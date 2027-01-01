@@ -19,8 +19,8 @@
 
         <ImageView
             android:id="@+id/etesian_widget_item_mark"
-            android:layout_width="11dp"
-            android:layout_height="11dp"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
             android:layout_marginEnd="12dp"
             android:importantForAccessibility="no"
             android:visibility="gone" />
